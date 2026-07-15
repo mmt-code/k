@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harf Çantası — Kelime Bulma Makinesi</title>
+<style>
+  @font-face {
+    font-family: 'Tile';
+  }
+  :root{
+    --bg: #14110f;
+    --bg-raised: #1c1815;
+    --board: #241f1a;
+    --wood: #3a2f24;
+    --wood-light: #4a3b2c;
+    --tile: #f0e4c8;
+    --tile-shadow: #b8a878;
+    --ink: #2a2015;
+    --ink-soft: #6b5d47;
+    --amber: #d4a24c;
+    --amber-bright: #f0c060;
+    --green: #7a9b6e;
+    --red-tile: #c0654f;
+    --paper: #ede4d0;
+    --muted: #8a7d68;
+  }
+  *{ box-sizing: border-box; }
+  html,body{
+    margin:0; padding:0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(212,162,76,0.05), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(212,162,76,0.04), transparent 40%);
+    color: var(--paper);
+    font-family: 'Georgia', 'Iowan Old Style', serif;
+    min-height: 100vh;
+  }
+  .wrap{
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 28px 18px 60px;
+  }
+  header{
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .eyebrow{
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.25em;
+    font-size: 11px;
+    color: var(--amber);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h1{
+    font-size: 2.1rem;
+    margin: 0 0 6px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--tile);
+  }
+  .sub{
+    color: var(--muted);
+    font-size: 0.92rem;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.5;
+  }
+
+  .board{
+    background: var(--wood);
+    background-image: linear-gradient(160deg, var(--wood-light), var(--wood) 60%);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 20px 40px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04);
+    border: 1px solid rgba(0,0,0,0.3);
+  }
+
+  .field{
+    margin-bottom: 16px;
+  }
+  .field label{
+    display:block;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber-bright);
+    margin-bottom: 7px;
+  }
+  .field .hint{
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: Georgia, serif;
+  }
+  input[type=text]{
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: 8px;
+    border: none;
+    background: var(--tile);
+    color: var(--ink);
+    font-size: 1.15rem;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.12em;
+    text-transform: lowercase;
+    box-shadow: 0 3px 0 var(--tile-shadow), 0 6px 12px rgba(0,0,0,0.35);
+    outline: none;
+  }
+  input[type=text]:focus{
+    box-shadow: 0 3px 0 var(--tile-shadow), 0 0 0 3px rgba(212,162,76,0.4);
+  }
+
+  .row{
+    display:flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .row .field{
+    flex: 1 1 200px;
+  }
+
+  .actions{
+    display:flex;
+    align-items:center;
+    gap: 14px;
+    margin-top: 20px;
+  }
+  button.find{
+    background: linear-gradient(160deg, var(--amber-bright), var(--amber));
+    color: #2a1e0d;
+    border: none;
+    padding: 13px 26px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #8a6420, 0 8px 16px rgba(0,0,0,0.3);
+    font-family: Georgia, serif;
+    transition: transform 0.05s ease;
+  }
+  button.find:active{
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #8a6420, 0 3px 8px rgba(0,0,0,0.3);
+  }
+  .status{
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-family: 'Courier New', monospace;
+  }
+
+  .results{
+    margin-top: 30px;
+  }
+  .group{
+    margin-bottom: 22px;
+  }
+  .group-head{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .group-head .len{
+    font-family: 'Courier New', monospace;
+    background: var(--amber);
+    color: #2a1e0d;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+  .group-head .count{
+    color: var(--muted);
+    font-size: 12px;
+    font-family: 'Courier New', monospace;
+  }
+  .tiles{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .word{
+    display:flex;
+    background: linear-gradient(160deg, #f5eacf, var(--tile));
+    border-radius: 5px;
+    box-shadow: 0 2px 0 var(--tile-shadow), 0 4px 6px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  .letter{
+    padding: 7px 8px 6px;
+    font-family: 'Courier New', monospace;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ink);
+    text-transform: uppercase;
+    border-right: 1px solid rgba(0,0,0,0.06);
+  }
+  .word .letter:last-child{ border-right:none; }
+  .letter.wild{
+    color: #fff;
+    background: var(--red-tile);
+  }
+  .letter.own{
+    color: #fff;
+    background: var(--green);
+  }
+
+  .empty, .loading{
+    text-align:center;
+    color: var(--muted);
+    padding: 30px 10px;
+    font-size: 0.9rem;
+  }
+  .legend{
+    display:flex;
+    gap: 18px;
+    justify-content:center;
+    margin-top: 26px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Courier New', monospace;
+  }
+  .legend span{ display:flex; align-items:center; gap:6px; }
+  .swatch{ width:12px; height:12px; border-radius:3px; display:inline-block; }
+  .swatch.own{ background: var(--green); }
+  .swatch.wild{ background: var(--red-tile); }
+
+  footer{
+    text-align:center;
+    margin-top: 40px;
+    color: var(--muted);
+    font-size: 11px;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 480px){
+    h1{ font-size: 1.6rem; }
+    .board{ padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">60.235 kelimelik TDK sözlüğü</div>
+    <h1>Harf Çantası</h1>
+    <p class="sub">Elindeki harfleri gir, oluşturabileceğin bütün kelimeleri anında bul. Joker için <strong>*</strong> kullan.</p>
+  </header>
+
+  <div class="board">
+    <div class="field">
+      <label for="letters">Elindeki Harfler</label>
+      <input type="text" id="letters" placeholder="örn: kelime** " autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="hint">Her harfi bir kez yaz. Joker taşların yerine * koy (birden fazla joker olabilir).</div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="must">Zorunlu Harf / Hece <span style="color:var(--ink-soft); text-transform:none; letter-spacing:0;">(opsiyonel)</span></label>
+        <input type="text" id="must" placeholder="örn: an" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="minlen">Min. Uzunluk <span style="color:var(--ink-soft); text-transform:none; letter-spacing:0;">(opsiyonel)</span></label>
+        <input type="text" id="minlen" placeholder="örn: 3" autocomplete="off" inputmode="numeric">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="find" id="findBtn">Kelimeleri Bul</button>
+      <span class="status" id="status">sözlük yükleniyor…</span>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="empty">Harflerini yaz ve "Kelimeleri Bul" butonuna bas.</div>
+  </div>
+
+  <div class="legend">
+    <span><span class="swatch own"></span> elindeki harf</span>
+    <span><span class="swatch wild"></span> joker ile tamamlanan</span>
+  </div>
+
+  <footer>TDK çevrimiçi sözlüğünden türetilmiş kelime listesi kullanılmaktadır · kişisel proje</footer>
+</div>
+
+<script>
+(function(){
+  const TR_LOWER_MAP = { 'İ':'i', 'I':'ı' };
+  function trLower(s){
+    let out = '';
+    for (const ch of s){
+      out += TR_LOWER_MAP[ch] || ch.toLowerCase();
+    }
+    return out;
+  }
+
+  let WORDS = [];      // array of {word, len, counts: Map}
+  let byLength = new Map();
+
+  const statusEl = document.getElementById('status');
+  const resultsEl = document.getElementById('results');
+
+  function buildCounts(word){
+    const m = {};
+    for (const ch of word){
+      m[ch] = (m[ch] || 0) + 1;
+    }
+    return m;
+  }
+
+  fetch('words.txt')
+    .then(r => {
+      if (!r.ok) throw new Error('word list fetch failed: ' + r.status);
+      return r.text();
+    })
+    .then(text => {
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      for (const w of lines){
+        const entry = { word: w, len: w.length, counts: buildCounts(w) };
+        WORDS.push(entry);
+        if (!byLength.has(entry.len)) byLength.set(entry.len, []);
+        byLength.get(entry.len).push(entry);
+      }
+      statusEl.textContent = WORDS.length.toLocaleString('tr-TR') + ' kelime hazır';
+    })
+    .catch(err => {
+      statusEl.textContent = 'sözlük yüklenemedi';
+      console.error(err);
+    });
+
+  function parseLetters(raw){
+    const norm = trLower(raw.trim());
+    const letterCounts = {};
+    let wildcards = 0;
+    for (const ch of norm){
+      if (ch === ' ' || ch === ',') continue;
+      if (ch === '*'){ wildcards++; continue; }
+      letterCounts[ch] = (letterCounts[ch] || 0) + 1;
+    }
+    return { letterCounts, wildcards };
+  }
+
+  function canForm(entryCounts, letterCounts, wildcards){
+    let needed = 0;
+    for (const ch in entryCounts){
+      const have = letterCounts[ch] || 0;
+      const need = entryCounts[ch];
+      if (need > have) needed += (need - have);
+      if (needed > wildcards) return false;
+    }
+    return needed <= wildcards;
+  }
+
+  function highlight(word, letterCounts){
+    const remaining = Object.assign({}, letterCounts);
+    const flags = [];
+    for (const ch of word){
+      if (remaining[ch] && remaining[ch] > 0){
+        remaining[ch]--;
+        flags.push(false); // own tile
+      } else {
+        flags.push(true); // wildcard
+      }
+    }
+    return flags;
+  }
+
+  function search(){
+    const rawLetters = document.getElementById('letters').value;
+    const must = trLower(document.getElementById('must').value.trim());
+    const minLenRaw = document.getElementById('minlen').value.trim();
+    const minLen = minLenRaw ? Math.max(2, parseInt(minLenRaw, 10) || 2) : 2;
+
+    if (!rawLetters.trim()){
+      resultsEl.innerHTML = '<div class="empty">Önce birkaç harf gir.</div>';
+      return;
+    }
+    if (WORDS.length === 0){
+      resultsEl.innerHTML = '<div class="empty">Sözlük henüz yüklenmedi, biraz bekle.</div>';
+      return;
+    }
+
+    const { letterCounts, wildcards } = parseLetters(rawLetters);
+    const totalTiles = Object.values(letterCounts).reduce((a,b)=>a+b,0) + wildcards;
+
+    const matches = [];
+    for (const entry of WORDS){
+      if (entry.len < minLen || entry.len > totalTiles) continue;
+      if (must && !entry.word.includes(must)) continue;
+      if (canForm(entry.counts, letterCounts, wildcards)){
+        matches.push(entry);
+      }
+    }
+
+    matches.sort((a,b) => b.len - a.len || a.word.localeCompare(b.word, 'tr'));
+
+    renderResults(matches, letterCounts);
+  }
+
+  function renderResults(matches, letterCounts){
+    if (matches.length === 0){
+      resultsEl.innerHTML = '<div class="empty">Bu harflerle kelime bulunamadı.</div>';
+      return;
+    }
+
+    const groups = new Map();
+    for (const m of matches){
+      if (!groups.has(m.len)) groups.set(m.len, []);
+      groups.get(m.len).push(m);
+    }
+
+    const lens = Array.from(groups.keys()).sort((a,b) => b - a);
+    let html = '';
+    for (const len of lens){
+      const list = groups.get(len);
+      html += `<div class="group">
+        <div class="group-head">
+          <span class="len">${len} harf</span>
+          <span class="count">${list.length} kelime</span>
+        </div>
+        <div class="tiles">`;
+      for (const entry of list){
+        const flags = highlight(entry.word, letterCounts);
+        html += '<div class="word">';
+        for (let i=0;i<entry.word.length;i++){
+          const cls = flags[i] ? 'letter wild' : 'letter own';
+          html += `<span class="${cls}">${entry.word[i]}</span>`;
+        }
+        html += '</div>';
+      }
+      html += `</div></div>`;
+    }
+    resultsEl.innerHTML = html;
+  }
+
+  document.getElementById('findBtn').addEventListener('click', search);
+  document.getElementById('letters').addEventListener('keydown', e => {
+    if (e.key === 'Enter') search();
+  });
+  document.getElementById('must').addEventListener('keydown', e => {
+    if (e.key === 'Enter') search();
+  });
+  document.getElementById('minlen').addEventListener('keydown', e => {
+    if (e.key === 'Enter') search();
+  });
+})();
+</script>
+</body>
+</html>
